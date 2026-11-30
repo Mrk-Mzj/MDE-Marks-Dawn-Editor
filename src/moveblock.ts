@@ -89,6 +89,14 @@ function itemStart(lines: Line[], i: number, level = Infinity): number {
   return start;
 }
 
+/** Whether the item starting at `start` is nested in another item (a sub-item). */
+function hasParentItem(lines: Line[], start: number): boolean {
+  for (let j = start - 1; j >= 0 && !isBlank(lines[j]); j--) {
+    if (isItem(lines[j]) && indentOf(lines[j]) < indentOf(lines[start])) return true;
+  }
+  return false;
+}
+
 /** Last line of the item starting at `start`: its sub-items and continuation lines. */
 function itemEnd(lines: Line[], start: number): number {
   const level = indentOf(lines[start]);
@@ -133,33 +141,42 @@ export function moveBlock(text: string, anchor: number, head: number, dir: -1 | 
     level = indentOf(lines[a]);
   }
 
+  // A top-level item at the edge of its list leaves the list like any other
+  // line; a sub-item stays among the sub-items of its parent.
+  const nested = level !== null && hasParentItem(lines, a);
+
   // The neighbour to swap with, as first and last line: an empty line, a
   // sibling list item, or the line (or list item) the selection touches.
-  let other: [number, number];
+  let other: [number, number] | null = null;
   if (dir < 0) {
     const p = a - 1;
     if (p < 0) return null;
     if (isBlank(lines[p])) {
       other = [p, p];
-    } else if (level !== null) {
-      let j = p;
-      while (j >= 0 && !isBlank(lines[j]) && indentOf(lines[j]) > level) j--;
-      if (j < 0 || indentOf(lines[j]) !== level || !isItem(lines[j]) || itemEnd(lines, j) !== p) return null;
-      other = [j, p];
     } else {
-      const item = itemStart(lines, p, 0);
-      other = item >= 0 && itemEnd(lines, item) === p ? [item, p] : [p, p];
+      if (level !== null) {
+        let j = p;
+        while (j >= 0 && !isBlank(lines[j]) && indentOf(lines[j]) > level) j--;
+        const sibling = j >= 0 && indentOf(lines[j]) === level && isItem(lines[j]) && itemEnd(lines, j) === p;
+        if (sibling) other = [j, p];
+        else if (nested) return null;
+      }
+      if (!other) {
+        const item = itemStart(lines, p, 0);
+        other = item >= 0 && itemEnd(lines, item) === p ? [item, p] : [p, p];
+      }
     }
   } else {
     const n = b + 1;
     if (n >= lines.length) return null;
     if (isBlank(lines[n])) {
       other = [n, n];
-    } else if (level !== null) {
-      if (indentOf(lines[n]) !== level || !isItem(lines[n])) return null;
-      other = [n, itemEnd(lines, n)];
     } else {
-      other = [n, isItem(lines[n]) ? itemEnd(lines, n) : n];
+      if (level !== null) {
+        if (indentOf(lines[n]) === level && isItem(lines[n])) other = [n, itemEnd(lines, n)];
+        else if (nested) return null;
+      }
+      if (!other) other = [n, isItem(lines[n]) ? itemEnd(lines, n) : n];
     }
   }
 

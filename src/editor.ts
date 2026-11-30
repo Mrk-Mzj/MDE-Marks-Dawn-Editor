@@ -13,6 +13,7 @@ import type { SearchQuery } from "./find";
 import { liveMode } from "./live";
 import type { LiveConfig } from "./live";
 import { classifyWikiTarget, WIKILINK } from "./links";
+import { itemTextIndent, listItemLine } from "./listitem";
 import { moveBlock } from "./moveblock";
 import type { Eol, LineBreak } from "./platform";
 import { spellChecking } from "./spell";
@@ -66,6 +67,24 @@ const wikiLinks: MarkdownConfig = {
   ],
 };
 
+// No lazy continuation in lists, as in the preview (see preview.ts): a line
+// that does not reach the text of the list item above it (the list's context
+// does not match it) ends the item's paragraph, so it starts a new paragraph
+// outside the list. Lazy lines of a block quote stay in the quote.
+const noLazyLists: MarkdownConfig = {
+  parseBlock: [
+    {
+      name: "NoLazyList",
+      endLeaf: (cx, line) => {
+        // How many enclosing blocks the line matched: a field @lezer/markdown
+        // has but does not declare. The first one it did not match decides.
+        const matched = (line as unknown as { depth: number }).depth;
+        return matched < cx.depth && /^(?:BulletList|OrderedList|ListItem)$/.test(cx.parentType(matched).name);
+      },
+    },
+  ],
+};
+
 // GFM syntax tree, kept up to date incrementally while typing. The formatting
 // toolbar reads it to find bold, italic and underlined text; nothing is highlighted.
 // Setext headings (text underlined with `===` / `---`) are off, as in the
@@ -73,7 +92,7 @@ const wikiLinks: MarkdownConfig = {
 // (an MDE departure from GFM, see docs/SPEC.md).
 const markdown = new Language(
   defineLanguageFacet(),
-  parser.configure([GFM, wikiLinks, { remove: ["SetextHeading"] }]),
+  parser.configure([GFM, wikiLinks, noLazyLists, { remove: ["SetextHeading"] }]),
   [],
   "markdown",
 );
@@ -164,6 +183,26 @@ function moveBlockCommand(dir: -1 | 1): Command {
     return true;
   };
 }
+
+/**
+ * Shift+Enter in a list item: a new line of the same item, indented to the
+ * item's text (docs/SPEC.md). Elsewhere a plain line break.
+ */
+const newLineInItem: Command = (view) => {
+  const { state } = view;
+  const range = state.selection.main;
+  const item = listItemLine(state, state.doc.lineAt(range.head));
+  if (!item) return false;
+  const insert = `
+${itemTextIndent(state, item)}`;
+  view.dispatch({
+    changes: { from: range.from, to: range.to, insert },
+    selection: EditorSelection.cursor(range.from + insert.length),
+    scrollIntoView: true,
+    userEvent: "input",
+  });
+  return true;
+};
 
 // The one-pane mode switched off; one value, so states can be compared with it.
 const noExtension: Extension = [];
@@ -269,6 +308,7 @@ export class Editor {
         keymap.of([
           { key: "Alt-ArrowUp", run: moveBlockCommand(-1) },
           { key: "Alt-ArrowDown", run: moveBlockCommand(1) },
+          { key: "Shift-Enter", run: newLineInItem },
           ...defaultKeymap,
           ...historyKeymap,
           { key: "Tab", run: insertTab },

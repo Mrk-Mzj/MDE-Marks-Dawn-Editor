@@ -17,6 +17,18 @@ const md = new MarkdownIt({ html: true, linkify: true, typographer: false, break
 // only, and `---` under text is a horizontal rule.
 md.disable("lheading");
 
+// No lazy continuation in lists (an MDE extension beyond GFM, see
+// docs/SPEC.md): a line under a list item that is not indented to the item's
+// text starts a new paragraph outside the list instead of joining the item.
+// Inside a list item `blkIndent` is the item's text indent, so such a line
+// ends the item's paragraph (this rule only answers as a paragraph terminator).
+md.block.ruler.before(
+  "paragraph",
+  "no_lazy_list",
+  (state, line, _endLine, silent) => silent && state.sCount[line] >= 0 && state.sCount[line] < state.blkIndent,
+  { alt: ["paragraph"] },
+);
+
 md.renderer.rules.html_block = (tokens, idx) => markRawHtml(tokens[idx].content);
 md.renderer.rules.html_inline = (tokens, idx) => markRawHtml(tokens[idx].content);
 

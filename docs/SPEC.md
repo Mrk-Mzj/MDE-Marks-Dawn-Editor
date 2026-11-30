@@ -66,7 +66,7 @@ Przycisk „Obraz” wstawia obrazki i zmienia ścieżki do nich, tak jak „Ł�
 
 Program może pokazywać miniaturowy podgląd całego dokumentu (minimapę) w formie okienka dosuniętego do prawego górnego narożnika panelu (styka się z paskiem narzędzi i z prawą krawędzią panelu). W trybie jednego okna i w trybie dwóch okien (przy prawej krawędzi prawego panelu) minimapa odwzorowuje wyrenderowany dokument i w obu trybach wygląda tak samo: słowa są paskami, tabele i bloki kodu mają obramowanie, a obrazki są wypełnionymi prostokątami o rozmiarze takim jak w dokumencie, także te jeszcze niewczytane. Minimapa lewego panelu (przy wyłączonym „Przewijaj razem”) odwzorowuje źródło Markdown, więc obrazki są w niej tekstem. W trybie dwóch okien z włączonym „Przewijaj razem” lewy panel nie ma ani paska przewijania, ani minimapy (podąża za prawym), a prawy ma pasek przewijania albo minimapę, zależnie od przełącznika „Mapa”. Z wyłączonym „Przewijaj razem” oba panele mają to samo: dwie minimapy (każda przy prawej krawędzi swojego panelu) albo dwa paski przewijania. Okienko ma co najmniej 100 px wysokości, a dla dłuższych plików wydłuża się wraz z długością pliku, najwyżej do dołu panelu. Minimapa zajmuje miejsce paska przewijania swojego panelu, który jest wtedy ukryty. Na dolnym pasku, przy prawej krawędzi (za przełącznikiem „Przewijaj razem”), jest przełącznik z ikoną kartki z liniami tekstu: „Mapa: wł” / „wył”. „Wył” ukrywa minimapę, a tekst ma wtedy pełną szerokość panelu. Przy pierwszym uruchomieniu minimapa jest wyłączona. Ustawienie jest wspólne dla wszystkich kart okna, zapamiętywane w sesji osobno dla każdej grupy kart (i dla okna domyślnego). Gdy minimapa jest widoczna, tekst w jej panelu ma stały prawy margines na całej wysokości panelu, tak szeroki, by okienko miniatury nigdy nie zasłaniało tekstu. Fragment podglądu, który pokazuje obszar pliku widoczny na ekranie, jest oznaczony delikatnie jaśniejszym kolorem. Kliknięcie myszą i przeciągnięcie w górę lub w dół w rejonie miniatury przewija zawartość jej panelu.
 
-Użycie Alt + strzałka w górę przesuwa linię z kursorem (lub zaznaczone linie) o jedną linię w górę, a Alt + strzałka w dół o jedną linię w dół. Puste linie są mijane pojedynczo: przesuwana linia zamienia się miejscami z sąsiednią pustą linią, a gdy styka się z linią tekstu, zamienia się miejscami z nią. Akapit wielolinijkowy przesuwa się, zaznaczając jego linie. Wyjątek stanowią listy: punkt listy przesuwa się razem z jego wcięciami (podpunktami), w obrębie punktów tego samego poziomu tej listy.
+Użycie Alt + strzałka w górę przesuwa linię z kursorem (lub zaznaczone linie) o jedną linię w górę, a Alt + strzałka w dół o jedną linię w dół. Puste linie są mijane pojedynczo: przesuwana linia zamienia się miejscami z sąsiednią pustą linią, a gdy styka się z linią tekstu, zamienia się miejscami z nią. Akapit wielolinijkowy przesuwa się, zaznaczając jego linie. Wyjątek stanowią listy: punkt listy przesuwa się razem z jego wcięciami (podpunktami), zamieniając się miejscami z sąsiednim punktem tego samego poziomu. Punkt najwyższego poziomu na brzegu listy wychodzi z niej jak zwykła linia; podpunkt pozostaje wśród podpunktów swojego punktu nadrzędnego.
  
 2. prawy panel służy do wyświetlania wyrenderowanej treści pliku, zgodnie ze składnią Markdown (np. dywiz wyświetla się jako punktor, hasztag jako H1, itd)
 
@@ -104,6 +104,7 @@ W trybie jednego okna jeden panel zajmuje miejsce obu paneli i nie ma linii podz
 
   Ctrl+Z cofa zamianę i zostawia wpisane znaki.
 * Enter: w punkcie listy tworzy nowy punkt (na liście numerowanej z kolejnym numerem), a w pustym punkcie kończy listę. Tak samo działa w cytacie.
+* Shift+Enter (w obu trybach): w punkcie listy tworzy nową linię w tym samym punkcie i sam wstawia wcięcie do poziomu treści punktu. W trybie jednego okna wcięte linie punktu (także kolejne akapity) są wyrównane do jego tekstu, a spacje wcięcia są ukryte, tak jak w podglądzie.
 * Backspace: na początku nagłówka, punktu listy lub cytatu usuwa formatowanie tej linii i zamienia ją w zwykły akapit. Kolejny Backspace łączy ją z poprzednią linią.
 * Ukryte znaczniki: kursor je omija, a strzałki przeskakują je tak, jakby ich nie było. Pojedynczy Backspace ani Delete ich nie usuwa. Usunięcie całego sformatowanego fragmentu usuwa także jego znaczniki.
 * Linki: tekst linku wygląda jak w podglądzie. Zwykłe kliknięcie stawia kursor, a Ctrl+klik otwiera link według zasad z sekcji „Linki”. Podpowiedź pokazuje pełny adres i „Ctrl+klik, aby otworzyć”. Przycisk linku na pasku narzędzi otwiera okienko z polem adresu, w którym adres się wpisuje i zmienia.
@@ -182,6 +183,11 @@ Rozszerzenia poza GFM:
 
   * Tekst podkreślony linią `===` lub `---` (tzw. nagłówek setext) nie jest nagłówkiem. `---` tuż pod tekstem rysuje linię poziomą, także bez pustej linii nad nią, a `-`, `--` i `===` pod tekstem są zwykłym tekstem akapitu.
   * Inne programy (np. GitHub) mogą pokazać taki tekst jako nagłówek H2. To świadomy kompromis, bo plik pozostaje czystym Markdownem.
+
+* Tekst pod punktem listy tylko z wcięciem:
+
+  * Linia tekstu bez wcięcia tuż pod punktem listy zaczyna nowy akapit poza listą, a nie przedłuża punktu (w GFM tzw. „leniwa kontynuacja”). Dalszy tekst punktu, także kolejne akapity po pustej linii, jest wcięty do poziomu treści punktu, czyli do miejsca za znacznikiem (np. 2 spacje pod `- ` i `- [ ] `, 3 pod `1. `), tak jak w standardowym Markdownie.
+  * Inne programy (np. GitHub) mogą pokazać linię bez wcięcia jako część punktu listy. To świadomy kompromis, bo plik pozostaje czystym Markdownem.
 
 * Puste linie:
 

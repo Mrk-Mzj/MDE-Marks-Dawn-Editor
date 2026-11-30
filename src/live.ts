@@ -26,6 +26,7 @@ import type { Command, DecorationSet, ViewUpdate } from "@codemirror/view";
 import type { SyntaxNode } from "@lezer/common";
 import { imageSize, imageUrl, loadImage, loadImages } from "./images";
 import { classifyHref, wikiHref } from "./links";
+import { listItemLine } from "./listitem";
 import { renderFragment } from "./preview";
 import { allowedColors } from "./sanitize";
 import { taskBoxHtml } from "./taskbox";
@@ -393,6 +394,24 @@ function analyze(state: EditorState, from: number, to: number, purpose: "view" |
       if (name.endsWith("Mark") || name === "LinkLabel" || name === "LinkTitle") return false;
     },
   });
+
+  // Further lines of a list item's text (indented to it; Shift+Enter makes
+  // them): lined up with the item's text, their indent hidden like a marker.
+  for (let pos = doc.lineAt(from).from; pos <= to && pos <= doc.length; ) {
+    const line = doc.lineAt(pos);
+    const item = listItemLine(state, line);
+    if (item?.continuation) {
+      lineClass(line.from, line.from, `cm-live-li-cont cm-live-li-cont-${Math.min(item.depth, 4)}`);
+      // An empty marker still marks the line as a list line for the cursor and Backspace.
+      out.hidden.push({
+        from: line.from,
+        to: item.indentTo,
+        role: "list",
+        list: { markFrom: item.markFrom, markTo: item.markTo, task: item.task },
+      });
+    }
+    pos = line.to + 1;
+  }
 
   // Raw HTML: style the text between whitelisted tags (see sanitize.ts).
   const open = new Map<string, (typeof tags)[number][]>();
@@ -1001,7 +1020,8 @@ const continueBlock: Command = (view) => {
     const mark = state.sliceDoc(markFrom, markTo);
     const number = /^(\d+)([.)])$/.exec(mark);
     const next = number ? `${parseInt(number[1], 10) + 1}${number[2]}` : mark;
-    insert = `${state.sliceDoc(line.from, markFrom)}${next} ${task ? "[ ] " : ""}`;
+    // From the start of the item's own line (the cursor may be on a further line of its text).
+    insert = `${state.sliceDoc(state.doc.lineAt(markFrom).from, markFrom)}${next} ${task ? "[ ] " : ""}`;
   } else {
     // Only the quote goes on, not a heading inside it.
     insert = state.sliceDoc(line.from, quote[quote.length - 1].to);
@@ -1178,6 +1198,9 @@ const listLine = (depth: number) => ({
   textIndent: "calc(-1 * var(--list-marker))",
 });
 
+// A further line of a list item's text: no marker, starts where the item's text starts.
+const listContinuationLine = (depth: number) => ({ ...listLine(depth), textIndent: "0" });
+
 const headingRule = (size: string, spacing: string, border: string | null) => ({
   fontSize: size,
   fontWeight: "600",
@@ -1210,6 +1233,10 @@ const liveTheme = EditorView.theme({
   ".cm-line.cm-live-li-2": listLine(2),
   ".cm-line.cm-live-li-3": listLine(3),
   ".cm-line.cm-live-li-4": listLine(4),
+  ".cm-line.cm-live-li-cont-1": listContinuationLine(1),
+  ".cm-line.cm-live-li-cont-2": listContinuationLine(2),
+  ".cm-line.cm-live-li-cont-3": listContinuationLine(3),
+  ".cm-line.cm-live-li-cont-4": listContinuationLine(4),
   ".cm-live-li *": { textIndent: "0" },
   ".cm-line.cm-live-source": { fontFamily: "var(--font-mono)", fontSize: "0.875em", backgroundColor: "var(--source-line)" },
   ".cm-live-strong": { fontWeight: "700", color: "var(--content-strong)" },
